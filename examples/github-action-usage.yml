@@ -1,0 +1,25 @@
+# Exemplo de como usar o data-guardrails no pipeline de OUTRO projeto
+# (copie para .github/workflows/ do seu repositório e ajuste).
+name: data-guardrails
+
+on:
+  schedule:
+    - cron: "17 10 * * *"   # todo dia, depois da janela de carga
+  workflow_dispatch:
+
+jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "git+https://github.com/<seu-usuario>/data-guardrails.git"
+      # Baixe/monte aqui o seu banco DuckDB (ou exporte as tabelas para Parquet
+      # e aponte as queries do YAML para read_parquet('...')).
+      - name: Rodar checks (exit code 1 derruba o job)
+        run: data-guardrails run checks.yml --json reports/guardrails.json --md reports/guardrails.md
+      - name: Publicar resumo
+        if: always()
+        run: cat reports/guardrails.md >> "$GITHUB_STEP_SUMMARY"

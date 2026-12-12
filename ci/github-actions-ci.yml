@@ -1,0 +1,40 @@
+# Workflow de CI deste repositório. Para ativar, copie para .github/workflows/ci.yml
+# (o push inicial foi feito com um token sem o escopo `workflow`).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-guardrails:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Instalar
+        run: pip install -e ".[dev]"
+      - name: Testes
+        run: pytest -q
+      - name: Gerar banco sintético
+        run: data-guardrails demo-db -o examples/demo.duckdb
+      - name: Suíte saudável (precisa passar)
+        run: data-guardrails run examples/checks_ok.yml --md reports/ok.md
+      - name: Suíte quebrada (precisa FALHAR com exit 1)
+        run: |
+          set +e
+          data-guardrails run examples/checks_broken.yml --json reports/broken.json --md reports/broken.md
+          code=$?
+          cat reports/broken.md >> "$GITHUB_STEP_SUMMARY"
+          test "$code" -eq 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guardrails-report-py${{ matrix.python-version }}
+          path: reports/

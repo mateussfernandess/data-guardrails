@@ -1,0 +1,41 @@
+# Suíte com cenários quebrados de propósito: a CLI deve sair com exit code 1.
+database: demo.duckdb
+now: "2026-06-30T09:00:00"
+
+checks:
+  # Fan-out: a "dimensão" tem histórico (SCD2) e o join não filtra a versão vigente.
+  - name: pedidos x historico de clientes
+    type: join
+    left: orders
+    right: customers_history
+    on: customer_id
+    expected: many_to_one
+
+  # Fan-out clássico: alguém assumiu 1:1 entre pedido e itens.
+  - name: pedidos x itens (assumido 1:1)
+    type: join
+    left: orders
+    right: order_items
+    on: order_id
+    expected: one_to_one
+
+  # Tabela que parou de carregar há 5 dias.
+  - name: pagamentos atualizados
+    type: freshness
+    table: payments
+    ts_col: paid_at
+    max_lag: 24h
+
+  - name: volume diário de pagamentos
+    type: volume
+    table: payments
+    ts_col: paid_at
+    severity: warn            # já coberto pelo freshness: só alerta
+
+  # Carga parcial: ontem chegaram só ~15% dos eventos.
+  - name: volume diário de eventos (carga parcial)
+    type: volume
+    table: web_events_partial
+    ts_col: event_ts
+    z_threshold: 3
+    min_ratio: 0.5

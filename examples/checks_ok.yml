@@ -1,0 +1,40 @@
+# Suíte "saudável": todos os checks devem passar no banco de demonstração.
+# Gere o banco com:  data-guardrails demo-db -o examples/demo.duckdb
+database: demo.duckdb          # relativo a este arquivo
+now: "2026-06-30T09:00:00"     # relógio fixo p/ a demo ser reprodutível (omita em produção)
+
+checks:
+  - name: pedidos x clientes
+    type: join
+    left: orders
+    right: customers
+    on: customer_id
+    expected: many_to_one
+    max_unmatched_ratio: 0.0
+
+  - name: itens x pedidos
+    type: join
+    left: order_items
+    right: orders
+    on: order_id
+    expected: many_to_one
+
+  - name: pedidos atualizados
+    type: freshness
+    table: orders
+    ts_col: loaded_at
+    max_lag: 2h
+
+  - name: volume diário de pedidos
+    type: volume
+    table: orders
+    ts_col: order_ts
+    period: day
+    lookback: 14
+    z_threshold: 3
+    min_ratio: 0.5
+
+  - name: volume diário de eventos (via SQL)
+    type: volume
+    table: "select event_ts from web_events where event_type <> 'bot'"
+    ts_col: event_ts

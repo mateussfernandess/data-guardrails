@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "data-guardrails"
+version = "0.1.0"
+description = "Guardrails de dados: detecta joins que multiplicam linhas (fan-out) e tabelas que pararam de carregar (freshness/volume)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Mateus Fernandes" }]
+dependencies = ["pandas>=2.0", "numpy>=1.24", "duckdb>=1.0", "pyyaml>=6.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+data-guardrails = "data_guardrails.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
