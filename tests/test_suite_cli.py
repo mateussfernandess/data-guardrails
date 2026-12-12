@@ -39,6 +39,18 @@ def test_config_errors_become_error_results(tmp_path, demo_db):
     assert [r.status for r in run_suite(load_config(cfg))] == [Status.ERROR] * 3
 
 
+def test_non_mapping_check_entry_is_error_not_crash(tmp_path, demo_db):
+    cfg = tmp_path / "c.yml"
+    cfg.write_text(yaml.safe_dump({"database": str(demo_db), "checks": [
+        "freshness",
+        None,
+        {"name": "ok?", "type": "nope"},
+    ]}), encoding="utf-8")
+    results = run_suite(load_config(cfg))
+    assert [r.status for r in results] == [Status.ERROR] * 3
+    assert "mapeamento" in results[0].message
+
+
 def test_cli_exit_codes_and_reports(tmp_path, demo_db, capsys):
     ok = main(["run", str(EXAMPLES / "checks_ok.yml"), "--database", str(demo_db)])
     assert ok == 0
