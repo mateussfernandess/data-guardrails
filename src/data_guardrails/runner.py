@@ -28,6 +28,9 @@ def load_config(path: str | Path) -> dict[str, Any]:
 
 
 def _run_one(con, spec: dict[str, Any], now) -> CheckResult:
+    if not isinstance(spec, dict):  # ex.: "- freshness" em vez de "- type: freshness"
+        return CheckResult("?", "?", Status.ERROR,
+                           f"ValueError: cada item de 'checks' deve ser um mapeamento, recebido {spec!r}")
     spec = dict(spec)
     if True in spec:  # YAML 1.1 lê a chave `on:` como booleano True
         spec["on"] = spec.pop(True)
