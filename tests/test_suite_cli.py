@@ -5,6 +5,8 @@ import yaml
 
 from data_guardrails import Status, load_config, run_suite
 from data_guardrails.cli import main
+from data_guardrails.report import to_markdown
+from data_guardrails.result import CheckResult
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 
@@ -74,3 +76,26 @@ def test_cli_fail_on_warn(tmp_path, demo_db):
 
 def test_cli_missing_config_returns_2(tmp_path):
     assert main(["run", str(tmp_path / "nada.yml")]) == 2
+
+
+def _table_rows(md: str) -> list[str]:
+    return [line for line in md.splitlines() if line.startswith("| ") and not line.startswith("| Status")]
+
+
+def test_markdown_multiline_error_stays_in_one_table_row(demo_db):
+    cfg = {"database": str(demo_db), "checks": [
+        {"name": "tabela errada", "type": "volume", "table": "nao_existe", "ts_col": "t"},
+        {"name": "outro", "type": "nope"},
+    ]}
+    results = run_suite(cfg)
+    assert "\n" in results[0].message  # o DuckDB devolve erro em várias linhas
+    rows = _table_rows(to_markdown(results))
+    assert len(rows) == 2
+    assert all(row.endswith(" |") for row in rows)
+    assert "<br>" in rows[0] and "nao_existe" in rows[0]
+
+
+def test_markdown_escapes_pipes_and_newlines_in_every_cell():
+    r = CheckResult("a|b\nc", "join", Status.FAIL, "x | y\r\nz")
+    rows = _table_rows(to_markdown([r]))
+    assert rows == ["| ❌ fail | `a\\|b<br>c` | join | x \\| y<br>z |"]

@@ -40,6 +40,16 @@ def to_json(results: list[CheckResult]) -> str:
     return json.dumps(payload, ensure_ascii=False, indent=2, default=str)
 
 
+def _md_cell(text: str) -> str:
+    """Texto seguro para uma célula de tabela Markdown.
+
+    Mensagens de erro do DuckDB vêm com várias linhas ("Did you mean...", "LINE 2: ..."); uma
+    quebra de linha crua encerraria a linha da tabela e bagunçaria o relatório.
+    """
+    lines = [line.strip() for line in str(text).splitlines() if line.strip()]
+    return "<br>".join(lines).replace("|", "\\|")
+
+
 def to_markdown(results: list[CheckResult]) -> str:
     s = summary(results)
     out = [
@@ -48,8 +58,8 @@ def to_markdown(results: list[CheckResult]) -> str:
         "| Status | Check | Tipo | Detalhe |", "|---|---|---|---|",
     ]
     for r in results:
-        msg = r.message.replace("|", "\\|")
-        out.append(f"| {_EMOJI[r.status]} {r.status.value} | `{r.name}` | {r.check} | {msg} |")
+        out.append(f"| {_EMOJI[r.status]} {r.status.value} | `{_md_cell(r.name)}` | {_md_cell(r.check)} "
+                   f"| {_md_cell(r.message)} |")
     examples = [r for r in results if r.check == "join" and not r.passed and r.details]
     if examples:
         out += ["", "## 🔍 Chaves duplicadas (amostra)"]
