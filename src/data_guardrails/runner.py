@@ -55,7 +55,10 @@ def run_suite(cfg: dict[str, Any], con: duckdb.DuckDBPyConnection | None = None)
     """Executa todos os checks da config. `now` opcional na config fixa o relógio (útil p/ demos)."""
     own = con is None
     if own:
-        con = duckdb.connect(cfg.get("database", ":memory:"), read_only=cfg.get("database", ":memory:") != ":memory:")
+        db = cfg.get("database") or ":memory:"
+        if db != ":memory:" and not Path(db).is_file():
+            raise FileNotFoundError(f"banco DuckDB não encontrado: {db}")
+        con = duckdb.connect(db, read_only=db != ":memory:")
     try:
         return [_run_one(con, spec, cfg.get("now")) for spec in cfg["checks"]]
     finally:

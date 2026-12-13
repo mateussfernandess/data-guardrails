@@ -137,7 +137,7 @@ Saída do passo 7:
 |---|---|
 | `0` | todos os checks passaram (ou só `warn`) |
 | `1` | algum check `fail`/`error` (ou `warn` com `--fail-on-warn`) |
-| `2` | erro de uso (config inexistente/inválida) |
+| `2` | erro de uso (config inexistente/inválida, banco DuckDB inexistente ou ilegível) |
 
 ### Exemplo de suíte YAML
 

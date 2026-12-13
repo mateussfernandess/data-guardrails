@@ -6,6 +6,8 @@ import os
 import sys
 from pathlib import Path
 
+import duckdb
+
 from . import __version__
 from .report import to_console, to_json, to_markdown
 from .runner import exit_code, load_config, run_suite
@@ -60,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (FileNotFoundError, ValueError) as exc:
+    except (FileNotFoundError, ValueError, duckdb.Error) as exc:  # ex.: banco travado ou corrompido
         print(f"erro: {exc}", file=sys.stderr)
         return 2
 
