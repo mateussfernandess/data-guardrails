@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 from data_guardrails import Status, load_config, run_suite
@@ -74,3 +75,29 @@ def test_cli_fail_on_warn(tmp_path, demo_db):
 
 def test_cli_missing_config_returns_2(tmp_path):
     assert main(["run", str(tmp_path / "nada.yml")]) == 2
+
+
+def test_missing_database_raises_clear_error(tmp_path):
+    cfg = {"database": str(tmp_path / "nao_existe.duckdb"), "checks": [{"type": "nope"}]}
+    with pytest.raises(FileNotFoundError, match="banco DuckDB não encontrado"):
+        run_suite(cfg)
+    assert not (tmp_path / "nao_existe.duckdb").exists()
+
+
+def test_cli_missing_database_returns_2_without_traceback(tmp_path, capsys):
+    rc = main(["run", str(EXAMPLES / "checks_ok.yml"), "--database", str(tmp_path / "nao_existe.duckdb")])
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "banco DuckDB não encontrado" in err
+    assert "Traceback" not in err
+
+
+def test_cli_unreadable_database_returns_2(tmp_path, capsys):
+    db = tmp_path / "corrompido.duckdb"
+    db.write_bytes(b"isto nao e um banco duckdb" * 100)
+    assert main(["run", str(EXAMPLES / "checks_ok.yml"), "--database", str(db)]) == 2
+    assert capsys.readouterr().err.startswith("erro:")
+
+
+def test_memory_database_still_default():
+    assert run_suite({"checks": [{"type": "nope"}]})[0].status == Status.ERROR
