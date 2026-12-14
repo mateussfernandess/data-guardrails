@@ -16,6 +16,11 @@ def test_parse_duration(text, expected):
     assert parse_duration(text) == expected
 
 
+def test_evaluate_volume_rejects_unknown_direction():
+    with pytest.raises(ValueError, match="direction inválida"):
+        evaluate_volume(pd.Series([10, 10, 10]), direction="up")
+
+
 @pytest.mark.parametrize("bad", ["", "abc", "10x", "5 dias"])
 def test_parse_duration_invalid(bad):
     with pytest.raises(ValueError):

@@ -87,7 +87,7 @@ Compara `MAX(ts_col)` com o relógio atual. Tabela vazia também falha. Colunas 
 
 Avalia o **último período fechado** (ontem, para `day`). Períodos sem nenhuma linha entram como **zero**, então uma tabela que parou de carregar também dispara este check.
 
-Todo check aceita `name` e `severity: error | warn` (`warn` não derruba o exit code, a não ser com `--fail-on-warn`).
+Todo check aceita `name` e `severity: error | warn` (`warn` não derruba o exit code, a não ser com `--fail-on-warn`). Valores fora dessas listas (ex.: `severity: warning`, `direction: up`) viram resultado `ERROR` com a mensagem do problema, em vez de serem tratados em silêncio como `error`/`drop`.
 
 ---
 

@@ -14,6 +14,7 @@ from .result import CheckResult, Status
 CHECKS = {"join": check_join, "freshness": check_freshness, "volume": check_volume}
 REQUIRED = {"join": ("left", "right", "on"), "freshness": ("table", "ts_col", "max_lag"),
             "volume": ("table", "ts_col")}
+SEVERITIES = {"error", "warn"}
 
 
 def load_config(path: str | Path) -> dict[str, Any]:
@@ -44,6 +45,8 @@ def _run_one(con, spec: dict[str, Any], now) -> CheckResult:
         missing = [k for k in REQUIRED[kind] if k not in spec]
         if missing:
             raise ValueError(f"parâmetros obrigatórios ausentes: {missing}")
+        if spec.get("severity", "error") not in SEVERITIES:  # ex.: "warning" viraria FAIL em silêncio
+            raise ValueError(f"severity inválida: {spec['severity']!r} (use {sorted(SEVERITIES)})")
         if kind in ("freshness", "volume") and now is not None:
             spec.setdefault("now", now)
         return CHECKS[kind](con=con, **spec)
