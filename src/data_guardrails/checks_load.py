@@ -88,6 +88,8 @@ def evaluate_volume(
     Retorna dict com média, desvio, z-score, razão e se é anomalia.
     direction: "drop" (só quedas) ou "both" (quedas e picos).
     """
+    if direction not in ("drop", "both"):  # ex.: "up" seria tratado como "drop" em silêncio
+        raise ValueError(f"direction inválida: {direction!r} (use 'drop' ou 'both')")
     if len(counts) < 3:
         raise ValueError("histórico insuficiente: precisa de pelo menos 2 períodos + o atual")
     current = float(counts.iloc[-1])

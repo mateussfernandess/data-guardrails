@@ -51,6 +51,20 @@ def test_non_mapping_check_entry_is_error_not_crash(tmp_path, demo_db):
     assert "mapeamento" in results[0].message
 
 
+def test_invalid_severity_and_direction_are_errors(tmp_path, demo_db):
+    cfg = tmp_path / "c.yml"
+    cfg.write_text(yaml.safe_dump({"database": str(demo_db), "now": "2026-06-30T09:00:00", "checks": [
+        {"type": "volume", "table": "payments", "ts_col": "paid_at", "severity": "warning"},
+        {"type": "volume", "table": "payments", "ts_col": "paid_at", "direction": "up"},
+        {"type": "volume", "table": "payments", "ts_col": "paid_at", "severity": "warn", "direction": "both"},
+    ]}), encoding="utf-8")
+    results = run_suite(load_config(cfg))
+    assert [r.status for r in results[:2]] == [Status.ERROR] * 2
+    assert "severity inválida" in results[0].message
+    assert "direction inválida" in results[1].message
+    assert results[2].status != Status.ERROR
+
+
 def test_cli_exit_codes_and_reports(tmp_path, demo_db, capsys):
     ok = main(["run", str(EXAMPLES / "checks_ok.yml"), "--database", str(demo_db)])
     assert ok == 0
