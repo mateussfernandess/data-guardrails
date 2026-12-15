@@ -74,6 +74,20 @@ def test_check_volume_uses_last_closed_day():
     assert r.status == Status.FAIL
 
 
+def test_check_volume_timezone_aware_column():
+    # Antes, buckets com fuso não casavam com o índice e tudo contava zero (PASS falso).
+    df = _daily([50, 52, 49, 51, 50, 48, 50, 10])
+    df["ts"] = df["ts"].dt.tz_localize("UTC")
+    r = check_volume(df, "ts", lookback=7, now=NOW)
+    assert r.status == Status.FAIL and r.details["current"] == 10
+    assert r.details["history"]["2026-01-13T00:00:00"] == 50
+
+    df = _daily([50, 52, 49, 51, 50, 48, 50, 51])
+    df["ts"] = df["ts"].dt.tz_localize("UTC")
+    r = check_volume(df, "ts", lookback=7, now=NOW)
+    assert r.passed and r.details["current"] == 51
+
+
 def test_check_volume_missing_day_counts_as_zero():
     df = _daily([50, 52, 49, 51, 50, 48, 50, 0])  # nada chegou ontem (14/01)
     r = check_volume(df, "ts", lookback=6, now=NOW)

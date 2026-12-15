@@ -145,9 +145,15 @@ def check_volume(
     label = table if isinstance(table, str) else "dataframe"
     name = name or f"volume {label} por {period}"
 
+    ts = qident(ts_col)
+    col_type = con.execute(f"DESCRIBE SELECT {ts} FROM {rel}").fetchone()[1]
+    if col_type.upper().startswith("TIMESTAMP WITH TIME ZONE"):
+        # Como no freshness: compara em UTC sem fuso. Sem isso, os buckets com fuso
+        # não casavam com o índice sem fuso e todo período contava zero (PASS falso).
+        ts = f"timezone('UTC', {ts})"
     df = con.execute(
-        f"""SELECT date_trunc('{period}', {qident(ts_col)}) AS bucket, COUNT(*) AS n
-            FROM {rel} WHERE {qident(ts_col)} >= ? AND {qident(ts_col)} < ?
+        f"""SELECT date_trunc('{period}', {ts}) AS bucket, COUNT(*) AS n
+            FROM {rel} WHERE {ts} >= ? AND {ts} < ?
             GROUP BY 1""",
         [start.to_pydatetime(), end.to_pydatetime()],
     ).df()
