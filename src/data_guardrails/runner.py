@@ -18,7 +18,13 @@ REQUIRED = {"join": ("left", "right", "on"), "freshness": ("table", "ts_col", "m
 
 def load_config(path: str | Path) -> dict[str, Any]:
     path = Path(path)
-    cfg = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    try:
+        cfg = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:  # vira `erro: ...` na CLI em vez de traceback
+        raise ValueError(f"{path}: YAML inválido: {exc}") from exc
+    if not isinstance(cfg, dict):  # ex.: lista de checks sem a chave `checks:` no topo
+        raise ValueError(f"{path}: o topo da config deve ser um mapeamento com a chave 'checks', "
+                         f"recebido {type(cfg).__name__}")
     if not isinstance(cfg.get("checks"), list) or not cfg["checks"]:
         raise ValueError(f"{path}: a config precisa de uma lista 'checks'")
     db = cfg.get("database")
