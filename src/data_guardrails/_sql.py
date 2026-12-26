@@ -24,7 +24,8 @@ def relation(con: duckdb.DuckDBPyConnection, src: Source) -> str:
     """Devolve um fragmento SQL utilizável em FROM.
 
     - DataFrame  -> registrado como view temporária
-    - "select ..." / "with ..." -> subquery
+    - "select ..." / "with ..." -> subquery (o ";" final, comum em SQL copiado de
+      um editor, é descartado: dentro dos parênteses ele vira erro de sintaxe)
     - outro texto -> nome de tabela/view (pode ter schema, ex.: raw.orders)
     """
     if isinstance(src, pd.DataFrame):
@@ -33,6 +34,8 @@ def relation(con: duckdb.DuckDBPyConnection, src: Source) -> str:
         return view
     text = src.strip()
     if text.lower().startswith(("select", "with")):
+        while text.endswith(";"):
+            text = text[:-1].rstrip()
         return f"({text})"
     return ".".join(qident(p) for p in text.split("."))
 
