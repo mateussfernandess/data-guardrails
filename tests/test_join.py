@@ -64,6 +64,19 @@ def test_sql_tables_and_queries():
     assert check_join("o", q, on="customer_id", con=con).status == Status.FAIL
 
 
+def test_query_with_trailing_semicolon():
+    # SQL copiado de um editor costuma terminar em ";" (inclusive em bloco YAML `|`,
+    # que deixa uma quebra de linha no fim); antes virava "(select ...;)" e ParserException
+    con = duckdb.connect()
+    con.register("o", orders)
+    con.register("c", customers)
+    left = "select order_id, customer_id from o;"
+    right = "select customer_id from c ;\n"
+    assert check_join(left, right, on="customer_id", con=con).passed
+    dup = "select customer_id from c union all select 10;;"
+    assert check_join(left, dup, on="customer_id", con=con).status == Status.FAIL
+
+
 def test_invalid_expected():
     with pytest.raises(ValueError):
         check_join(orders, customers, on="customer_id", expected="one_to_few")

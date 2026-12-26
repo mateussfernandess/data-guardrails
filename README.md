@@ -58,7 +58,7 @@ Todo o cálculo roda dentro do DuckDB (contagens, `GROUP BY` de chaves, `LEFT JO
 
 | Parâmetro | Descrição |
 |---|---|
-| `left`, `right` | DataFrame, nome de tabela (`schema.tabela`) ou query (`select ...`) |
+| `left`, `right` | DataFrame, nome de tabela (`schema.tabela`) ou query (`select ...` / `with ...`; o `;` no fim é aceito e ignorado) |
 | `on` (ou `keys`) | coluna ou lista de colunas da chave |
 | `expected` | `many_to_one` (padrão), `one_to_many`, `one_to_one`, `many_to_many` |
 | `max_fan_out` | opcional: razão máxima `linhas_após_LEFT_JOIN / linhas_left` |
